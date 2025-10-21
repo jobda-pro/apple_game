@@ -5,218 +5,259 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>사과 없는 사과 게임</title>
 <style>
-:root { --size:60px; --gap:8px }
-body {
-  font-family: system-ui, 'Noto Sans KR', sans-serif;
-  display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  height:100vh; margin:0;
-  background:#121214; color:#f7f7f7;
-}
+:root { --size:50px; --gap:6px }
+body { font-family:system-ui,'Noto Sans KR',sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; background:#121214; color:#f7f7f7; }
 h1 { font-size:22px; margin-bottom:10px; font-weight:600; }
-.topbar {
-  display:flex; align-items:center; justify-content:center;
-  width:100%; max-width:420px; margin-bottom:10px;
-}
+.topbar { display:flex; align-items:center; justify-content:center; width:100%; max-width:420px; margin-bottom:10px; }
 .timer { font-size:18px; color:#f87171; flex:1; text-align:left; }
 .score { font-size:18px; color:#a5b4fc; flex:1; text-align:right; }
-.board {
-  display:grid;
-  grid-template-columns:repeat(5,var(--size));
-  grid-template-rows:repeat(5,var(--size));
-  gap:var(--gap);
-  padding:20px;
-  background:#0f1720;
-  border-radius:12px;
-  box-shadow:0 10px 30px rgba(0,0,0,0.6);
-  position:relative;
-}
-.cell {
-  display:flex; align-items:center; justify-content:center;
-  background:#1f2937; border-radius:8px;
-  user-select:none; font-weight:700; font-size:20px;
-  cursor:default; transition:transform .15s,opacity .25s;
-}
+
+.board-container { position:relative; display:inline-block; }
+.board { display:grid; grid-template-columns:repeat(6,var(--size)); grid-template-rows:repeat(6,var(--size)); gap:var(--gap); padding:20px; background:#0f1720; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.6); position:relative; }
+
+.cell { display:flex; align-items:center; justify-content:center; background:#1f2937; border-radius:8px; user-select:none; font-weight:700; font-size:18px; cursor:default; transition:transform .15s,opacity .25s; }
 .cell.empty { background:transparent; opacity:.18; color:transparent }
 .cell.highlight { outline:3px solid rgba(99,102,241,0.9); transform:scale(1.04) }
-.drag-rect {
-  position:fixed; border:2px dashed rgba(99,102,241,0.9);
-  background:rgba(99,102,241,0.08); pointer-events:none;
-  z-index:9999; border-radius:6px;
-}
-.hud {
-  position:fixed; right:20px; top:20px;
-  background:rgba(15,23,42,0.8);
-  padding:10px 14px; border-radius:8px; font-size:14px;
-}
-button {
-  margin-left:8px; padding:6px 10px;
-  border-radius:6px; border:0;
-  background:#64748b; color:white; cursor:pointer;
-}
-.fade-out { transition:opacity .35s,transform .35s; opacity:0; transform:scale(.9) }
-.clear-msg {
+
+.drag-rect { position:fixed; border:2px dashed rgba(99,102,241,0.9); background:rgba(99,102,241,0.08); pointer-events:none; z-index:9999; border-radius:6px; }
+
+.sum-display {
   position:absolute;
-  top:50%; left:50%; transform:translate(-50%,-50%);
-  font-size:36px; font-weight:800;
-  color:#a5b4fc;
-  text-shadow:0 0 12px rgba(165,180,252,0.7);
-  opacity:0; transition:opacity 0.6s;
-  text-align:center;
+  top:-40px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(15,23,42,0.8);
+  padding:6px 12px;
+  border-radius:6px;
+  font-size:14px;
+  color:#f7f7f7;
 }
+
+.board-btn {
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  padding:6px 12px;
+  border-radius:6px;
+  border:none;
+  background:#64748b;
+  color:white;
+  cursor:pointer;
+}
+
+.left-btn { left:-90px; font-size:18px;}
+.right-btn {
+  right: -130px;
+  width:100px;      /* 너비 */
+  height:100px;     /* 높이 */
+  border-radius:50%; /* 완전 원형 */
+  font-size:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:5px;        /* 내부 여백 제거 */
+  background-color: #a5b4fc;
+}
+
+.fade-out { transition:opacity .35s,transform .35s; opacity:0; transform:scale(.9) }
+.clear-msg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:36px; font-weight:800; color:#a5b4fc; text-shadow:0 0 12px rgba(165,180,252,0.7); opacity:0; transition:opacity 0.6s; text-align:center; }
 .clear-msg.show { opacity:1; }
 </style>
 </head>
 <body>
 <h1>사과 없는 사과 게임</h1>
+<div style="height:20px;"></div> <!-- 20px 공백 -->
+<div style="height:20px;"></div> <!-- 20px 공백 -->
 <div class="topbar">
   <div class="timer">⏱ 남은 시간: <span id="timeDisplay">120</span>초</div>
   <div class="score">점수: <span id="scoreDisplay">0</span></div>
 </div>
-<div class="board" id="board"></div>
-<div class="hud">선택 합: <span id="sumDisplay">0</span> <button id="reset">리셋</button></div>
+
+<div class="board-container">
+  <div class="board" id="board"></div>
+
+  <!-- 선택 합 -->
+  <div class="sum-display" id="sumDisplay">0</div>
+
+  <!-- 리셋 버튼 -->
+  <button class="board-btn left-btn" id="reset">리셋</button>
+
+  <!-- 리필 버튼 -->
+  <button class="board-btn right-btn" id="refill">판 채우기</button>
+</div>
+
 <div id="dragRect" class="drag-rect" style="display:none;"></div>
 <div id="clearMsg" class="clear-msg"></div>
 
 <script>
 (() => {
-  const ROWS=5,COLS=5;
-  const boardEl=document.getElementById('board');
-  const dragRectEl=document.getElementById('dragRect');
-  const sumDisplay=document.getElementById('sumDisplay');
-  const scoreDisplay=document.getElementById('scoreDisplay');
-  const resetBtn=document.getElementById('reset');
-  const timeDisplay=document.getElementById('timeDisplay');
-  const clearMsg=document.getElementById('clearMsg');
-  const cells=[];
-  let score=0,timer=120,timerInterval=null,isGameOver=false,timerStarted=false;
+const ROWS=6,COLS=6;
+const boardEl=document.getElementById('board');
+const dragRectEl=document.getElementById('dragRect');
+const sumDisplay=document.getElementById('sumDisplay');
+const scoreDisplay=document.getElementById('scoreDisplay');
+const resetBtn=document.getElementById('reset');
+const refillBtn=document.getElementById('refill');
+const timeDisplay=document.getElementById('timeDisplay');
+const clearMsg=document.getElementById('clearMsg');
+const cells=[];
+let score=0,timer=120,timerInterval=null,isGameOver=false,timerStarted=false;
 
-  function randomValue(){ return Math.floor(Math.random()*3)+1; }
-
-  function populate(){
-    boardEl.innerHTML='';
-    clearMsg.classList.remove('show'); clearMsg.textContent='';
-    cells.length=0;
-    for(let r=0;r<ROWS;r++){
-      for(let c=0;c<COLS;c++){
-        const cell=document.createElement('div');
-        cell.className='cell';
-        const val=randomValue();
-        cell.dataset.value=val;
-        cell.textContent=val;
-        boardEl.appendChild(cell);
-        cells.push(cell);
-      }
+function randomBoard() {
+  const total=ROWS*COLS;
+  let ones,fives,twos,fours,threes;
+  do{
+    ones=Math.floor(Math.random()*12)+6;
+    fives=Math.floor(Math.random()*(ones-1))+1;
+    twos=Math.floor(Math.random()*12)+6;
+    fours=Math.floor(Math.random()*(twos-1))+1;
+    const used=ones+fives+twos+fours;
+    threes=total-used;
+  }while(threes<0);
+  const nums=[];
+  nums.push(...Array(ones).fill(1));
+  nums.push(...Array(twos).fill(2));
+  nums.push(...Array(threes).fill(3));
+  nums.push(...Array(fours).fill(4));
+  nums.push(...Array(fives).fill(5));
+  let sum=nums.reduce((a,b)=>a+b,0);
+  const rem=sum%6;
+  if(rem!==0){
+    for(let i=0;i<nums.length;i++){
+      let v=nums[i]-rem;
+      if(v>=1 && v<=5){ nums[i]=v; break; }
     }
-    score=0; timer=120; isGameOver=false; timerStarted=false;
-    clearInterval(timerInterval);
-    scoreDisplay.textContent=score; timeDisplay.textContent=timer;
   }
-
-  function startTimer(){
-    if(timerStarted || isGameOver) return;
-    timerStarted=true;
-    clearInterval(timerInterval);
-    timerInterval=setInterval(()=>{
-      if(isGameOver) return;
-      timer--; timeDisplay.textContent=timer;
-      if(timer<=0){ endGame(false); }
-    },1000);
+  for(let i=nums.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [nums[i],nums[j]]=[nums[j],nums[i]];
   }
+  return nums;
+}
 
-  function endGame(clearedEarly){
-    clearInterval(timerInterval); isGameOver=true;
-    cells.forEach(c=>{ c.classList.add('empty'); c.textContent=''; c.dataset.value=''; });
-    let bonus=0;
-    if(clearedEarly){ bonus=timer; score+=bonus; }
-    let msg='';
-    if(clearedEarly){ msg=`CLEAR!<br>보너스 +${bonus}점<br>총 점수: ${score}`; }
-    else { msg=`TIME OVER<br>점수: ${score}`; }
-    clearMsg.innerHTML=msg; clearMsg.classList.add('show');
+function populate(){
+  boardEl.innerHTML=''; clearMsg.classList.remove('show'); clearMsg.textContent='';
+  cells.length=0;
+  const numbers=randomBoard();
+  for(let i=0;i<ROWS*COLS;i++){
+    const cell=document.createElement('div');
+    cell.className='cell';
+    cell.dataset.value=numbers[i];
+    cell.textContent=numbers[i];
+    boardEl.appendChild(cell);
+    cells.push(cell);
   }
+  score=0; timer=120; isGameOver=false; timerStarted=false;
+  clearInterval(timerInterval);
+  scoreDisplay.textContent=score; timeDisplay.textContent=timer;
+}
 
-  let isDragging=false,startX=0,startY=0,curRect=null;
-
-  function getRect(x1,y1,x2,y2){
-    const left=Math.min(x1,x2),top=Math.min(y1,y2);
-    const width=Math.abs(x2-x1),height=Math.abs(y2-y1);
-    return {left,top,width,height,right:left+width,bottom:top+height};
-  }
-
-  function updateDragRect(x,y){
-    curRect=getRect(startX,startY,x,y);
-    Object.assign(dragRectEl.style,{
-      display:'block', left:curRect.left+'px', top:curRect.top+'px',
-      width:curRect.width+'px', height:curRect.height+'px'
-    });
-    let sum=0;
-    cells.forEach(cell=>{
-      const rect=cell.getBoundingClientRect();
-      const hit=!(rect.right<curRect.left||rect.left>curRect.right||rect.bottom<curRect.top||rect.top>curRect.bottom);
-      if(hit && !cell.classList.contains('empty')){
-        cell.classList.add('highlight');
-        sum+=Number(cell.dataset.value);
-      } else { cell.classList.remove('highlight'); }
-    });
-    sumDisplay.textContent=sum;
-  }
-
-  function clearHighlights(){
-    dragRectEl.style.display='none';
-    cells.forEach(c=>c.classList.remove('highlight'));
-    sumDisplay.textContent='0';
-  }
-
-  function hasSumFiveCombination() {
-    const values=cells.filter(c=>!c.classList.contains('empty')).map(c=>Number(c.dataset.value));
-    const n=values.length;
-    if(n<2) return false;
-    function dfs(start,depth,sum){
-      if(sum===5 && depth>=2) return true;
-      if(sum>5) return false;
-      for(let i=start;i<n;i++){ if(dfs(i+1,depth+1,sum+values[i])) return true; }
-      return false;
-    }
-    return dfs(0,0,0);
-  }
-
-  function refillBoard(){ cells.forEach(c=>{ const val=randomValue(); c.classList.remove('empty'); c.textContent=val; c.dataset.value=val; }); }
-
-  function checkClear(){
-    const remaining=cells.filter(c=>!c.classList.contains('empty')).length;
-    if(remaining===0){ endGame(true); }
-    else{ if(!hasSumFiveCombination()){ refillBoard(); } }
-  }
-
-  function finalizeSelection(){
+function startTimer(){
+  if(timerStarted||isGameOver) return;
+  timerStarted=true;
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
     if(isGameOver) return;
-    const selected=cells.filter(c=>c.classList.contains('highlight')&&!c.classList.contains('empty'));
-    const sum=selected.reduce((s,c)=>s+Number(c.dataset.value),0);
-    if(sum===5 && selected.length>0){
-      score+=sum; scoreDisplay.textContent=score;
-      selected.forEach((c,idx)=>{
-        c.classList.add('fade-out');
-        setTimeout(()=>{
-          c.classList.remove('fade-out'); c.classList.add('empty'); c.textContent=''; c.dataset.value='';
-          if(idx===selected.length-1) checkClear();
-        },200+idx*40);
-      });
-    }
-    clearHighlights();
-  }
+    timer--; timeDisplay.textContent=timer;
+    if(timer<=0){ endGame(false); }
+  },1000);
+}
 
-  window.addEventListener('pointerdown',e=>{
-    if(e.button!==0||isGameOver) return;
-    startTimer(); // 첫 클릭 시 타이머 시작
-    isDragging=true; startX=e.clientX; startY=e.clientY;
-    updateDragRect(e.clientX,e.clientY);
+function endGame(clearedEarly){
+  clearInterval(timerInterval); isGameOver=true;
+  cells.forEach(c=>{ c.classList.add('empty'); c.textContent=''; c.dataset.value=''; });
+  let bonus=0; if(clearedEarly){ bonus=timer; score+=bonus; }
+  clearMsg.innerHTML=clearedEarly?`CLEAR!<br>보너스 +${bonus}점<br>총 점수: ${score}`:`TIME OVER<br>점수: ${score}`;
+  clearMsg.classList.add('show');
+}
+
+let isDragging=false,startX=0,startY=0,curRect=null;
+
+function getRect(x1,y1,x2,y2){
+  const left=Math.min(x1,x2),top=Math.min(y1,y2);
+  const width=Math.abs(x2-x1),height=Math.abs(y2-y1);
+  return {left,top,width,height,right:left+width,bottom:top+height};
+}
+
+function updateDragRect(x,y){
+  curRect=getRect(startX,startY,x,y);
+  Object.assign(dragRectEl.style,{
+    display:'block', left:curRect.left+'px', top:curRect.top+'px',
+    width:curRect.width+'px', height:curRect.height+'px'
   });
-  window.addEventListener('pointermove',e=>{ if(!isDragging||isGameOver) return; updateDragRect(e.clientX,e.clientY); });
-  window.addEventListener('pointerup',()=>{ if(!isDragging||isGameOver) return; isDragging=false; finalizeSelection(); });
-  window.addEventListener('pointercancel',()=>{if(isDragging){isDragging=false;clearHighlights();}});
-  resetBtn.addEventListener('click',()=>{populate();clearHighlights();});
+  let sum=0;
+  cells.forEach(cell=>{
+    const rect=cell.getBoundingClientRect();
+    const hit=!(rect.right<curRect.left||rect.left>curRect.right||rect.bottom<curRect.top||rect.top>curRect.bottom);
+    if(hit && !cell.classList.contains('empty')){ cell.classList.add('highlight'); sum+=Number(cell.dataset.value); }
+    else { cell.classList.remove('highlight'); }
+  });
+  sumDisplay.textContent=sum;
+}
 
-  populate();
+function clearHighlights(){
+  dragRectEl.style.display='none';
+  cells.forEach(c=>c.classList.remove('highlight'));
+  sumDisplay.textContent='0';
+}
+
+function hasSumSixCombination(){
+  const values=cells.filter(c=>!c.classList.contains('empty')).map(c=>Number(c.dataset.value));
+  const n=values.length; if(n<2) return false;
+  function dfs(start,depth,sum){
+    if(sum===6 && depth>=2) return true;
+    if(sum>6) return false;
+    for(let i=start;i<n;i++){ if(dfs(i+1,depth+1,sum+values[i])) return true; }
+    return false;
+  }
+  return dfs(0,0,0);
+}
+
+function refillBoard(){ 
+  const numbers=randomBoard();
+  cells.forEach((c,i)=>{
+    c.classList.remove('empty'); c.dataset.value=numbers[i]; c.textContent=numbers[i];
+  }); 
+}
+
+function checkAndRefill(){
+  if(isGameOver) return;
+  const remaining=cells.filter(c=>!c.classList.contains('empty'));
+  if(remaining.length===0){ endGame(true); }
+  else if(!hasSumSixCombination()){ refillBoard(); }
+}
+
+function finalizeSelection(){
+  if(isGameOver) return;
+  if(!timerStarted) startTimer();
+  const selected=cells.filter(c=>c.classList.contains('highlight')&&!c.classList.contains('empty'));
+  const sum=selected.reduce((s,c)=>s+Number(c.dataset.value),0);
+  if(sum===6 && selected.length>0){
+    score+=sum; scoreDisplay.textContent=score;
+    selected.forEach((c,idx)=>{
+      c.classList.add('fade-out');
+      setTimeout(()=>{
+        c.classList.remove('fade-out'); c.classList.add('empty'); c.textContent=''; c.dataset.value='';
+        if(idx===selected.length-1) checkAndRefill();
+      },200+idx*40);
+    });
+  }
+  clearHighlights();
+  checkAndRefill();
+}
+
+window.addEventListener('pointerdown',e=>{
+  if(e.button!==0||isGameOver) return;
+  isDragging=true; startX=e.clientX; startY=e.clientY;
+  updateDragRect(e.clientX,e.clientY);
+});
+window.addEventListener('pointermove',e=>{ if(!isDragging||isGameOver) return; updateDragRect(e.clientX,e.clientY); });
+window.addEventListener('pointerup',()=>{ if(!isDragging||isGameOver) return; isDragging=false; finalizeSelection(); });
+window.addEventListener('pointercancel',()=>{ if(isDragging){isDragging=false;clearHighlights();} });
+resetBtn.addEventListener('click',()=>{ populate(); clearHighlights(); });
+refillBtn.addEventListener('click',()=>{ if(!isGameOver){ refillBoard(); clearHighlights(); } });
+
+populate();
 })();
 </script>
 </body>
